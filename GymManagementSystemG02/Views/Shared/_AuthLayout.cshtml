@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Route Gym</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/route.css" />
+</head>
+<body class="auth-body">
+    <div class="auth-wrap">
+        <div class="auth-brand">
+            <span class="brand-mark">R</span>
+            <span class="brand-text">
+                <span class="brand-name">ROUTE</span>
+                <span class="brand-sub">Gym Management</span>
+            </span>
+        </div>
+
+        <div class="auth-card">
+            @RenderBody()
+        </div>
+
+        <p class="auth-foot">Route Academy &middot; .NET Track &middot; Session 07</p>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,45 @@
+@model GymManagementSystemG02.ViewModels.AccountViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Sign in";
+    Layout = "_AuthLayout";
+}
+
+<h1 class="auth-title">Welcome back</h1>
+<p class="auth-sub">Sign in to manage members, plans and sessions.</p>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="callout" style="margin-bottom:18px"><i class="bi bi-check-circle-fill"></i><div>@success</div></div>
+}
+
+<form asp-controller="Account" asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" class="auth-form">
+    <div asp-validation-summary="ModelOnly" class="form-alert"></div>
+
+    <div class="field">
+        <label asp-for="UserName"></label>
+        <input asp-for="UserName" class="input-r" autocomplete="username" placeholder="Admin@gym.com" autofocus />
+        <span asp-validation-for="UserName" class="field-error"></span>
+    </div>
+
+    <div class="field">
+        <label asp-for="Password"></label>
+        <input asp-for="Password" class="input-r" autocomplete="current-password" placeholder="Your password" />
+        <span asp-validation-for="Password" class="field-error"></span>
+    </div>
+
+    <div class="auth-row">
+        <label class="auth-check">
+            <input asp-for="RememberMe" />
+            <span>@Html.DisplayNameFor(m => m.RememberMe)</span>
+        </label>
+        <a asp-controller="Account" asp-action="ForgetPassword" class="auth-link">Forgot password?</a>
+    </div>
+
+    <button type="submit" class="btn-primary-r auth-submit">
+        <i class="bi bi-box-arrow-in-right"></i> Sign in
+    </button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

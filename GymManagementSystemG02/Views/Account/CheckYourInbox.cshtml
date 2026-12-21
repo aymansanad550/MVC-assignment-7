@@ -1,0 +1,13 @@
+@{
+    ViewData["Title"] = "Check your inbox";
+    Layout = "_AuthLayout";
+}
+
+<div class="auth-done">
+    <i class="bi bi-envelope-check"></i>
+</div>
+<h1 class="auth-title">Check your inbox</h1>
+<p class="auth-sub">
+    If that email belongs to a staff account, a reset link is on its way. The link works once and expires in 24 hours.
+</p>
+<p class="auth-foot-link"><a asp-controller="Account" asp-action="Login" class="auth-link">Back to sign in</a></p>

@@ -198,3 +198,85 @@ by git.
 | `/Trainer` | trainers, create, edit, details, delete |
 | `/Membership` | memberships, create, cancel |
 | `/Session` | sessions, create, details, edit, delete |
+
+## What Session 07 adds
+
+Session 07 is the Analytics and Identity module: the gym gets a dashboard with real numbers, and
+only signed-in staff can manage anything.
+
+### 1. Analytics module
+
+- `Services/Classes/AnalyticsService.cs` counts everything in the database with `CountAsync` (members,
+  trainers, sessions, plans, memberships, active memberships) and splits the sessions into upcoming,
+  ongoing and completed by comparing `StartDate`/`EndDate` with now.
+- `Controllers/DashboardController.cs` (`[Authorize]`) greets the signed-in user by name and role.
+- `Views/Dashboard/Index.cshtml` shows the KPI cards, the sessions bar with its legend, and the
+  coverage ring (active memberships out of all members).
+
+### 2. Identity module
+
+- `Entities/ApplicationUser.cs` adds `FirstName`/`LastName` on top of `IdentityUser`.
+- `Contexts/GymDbContext.cs` now inherits `IdentityDbContext<ApplicationUser>`, so the Identity tables
+  live in the same database (`GymDb02`). `base.OnModelCreating` is called first, which is what gives
+  the Identity entities their keys.
+- `Migrations/20261221182651_AddIdentityModule` creates `AspNetUsers`, `AspNetRoles`,
+  `AspNetUserRoles`, `AspNetUserClaims`, `AspNetRoleClaims`, `AspNetUserLogins`, `AspNetUserTokens`.
+- `Program.cs` registers Identity (`AddIdentity<ApplicationUser, IdentityRole>` with the password rules,
+  a 5-attempt / 5-minute lockout and unique email), points it at `GymDbContext`, adds the default token
+  providers, sets the cookie paths (`/Account/Login`, `/Account/AccessDenied`) and calls
+  `UseAuthentication()` before `UseAuthorization()`.
+- `DataSeeding/IdentityDataSeeding.cs` seeds the two roles and the two staff accounts at startup.
+- Every management controller is `[Authorize]`: an anonymous visitor is sent to
+  `/Account/Login?ReturnUrl=...`, and a signed-in user without the right role goes to
+  `/Account/AccessDenied`.
+
+There is no Register page: staff accounts are created by the system.
+
+### 3. Login, Logout, AccessDenied
+
+- `Controllers/AccountController.cs`: Login GET/POST (`PasswordSignInAsync`, honouring `ReturnUrl` and
+  the lockout), Logout POST (`SignOutAsync`, POST because a GET link could log the user out from an
+  `<img>` on another site), AccessDenied GET.
+- Views under `Views/Account/` use `Views/Shared/_AuthLayout.cshtml`.
+- The layout shows the signed-in user and a Sign out button.
+
+### 4. Forget Password, Mail Service, Reset Password
+
+- ForgetPassword GET/POST: `GeneratePasswordResetTokenAsync`, `Url.Action(..., Request.Scheme)` builds
+  the absolute link, `EmailTemplates.ResetPassword` builds the HTML body, `MailService` sends it.
+- The same `CheckYourInbox` page is shown for every email, registered or not, so nobody can test which
+  addresses exist.
+- `Services/Classes/MailService.cs` uses MailKit: connect to `smtp.gmail.com:587`, `StartTls`,
+  authenticate with the Gmail app password, send the `MimeMessage`, disconnect. A mail failure is
+  logged, never thrown, so the page still works.
+- ResetPassword GET/POST: `ResetPasswordAsync` validates the one-time token and sets the new password.
+
+### Seeded accounts
+
+| Role | User name | Email | Phone | Password |
+|---|---|---|---|---|
+| SuperAdmin | `GymAdmin` | `Admin@gym.com` | 01000000000 | `Gym@12345` |
+| Admin | `FrontDesk` | `desk@gym.com` | 01100000000 | `Desk@12345` |
+
+### Mail settings
+
+`MailSettings:Password` is empty in `appsettings.json` on purpose, so no app password is ever pushed.
+Set it locally instead:
+
+```
+dotnet user-secrets init
+dotnet user-secrets set "MailSettings:Password" "<16-character Gmail app password>"
+```
+
+Without it the app still runs: the reset email is logged as a failure and the page flow continues.
+
+### Pages added
+
+| URL | Page |
+|---|---|
+| `/Account/Login` | sign in |
+| `/Account/ForgetPassword` | ask for a reset link |
+| `/Account/CheckYourInbox` | same page for every email |
+| `/Account/ResetPassword` | choose a new password from the emailed link |
+| `/Account/AccessDenied` | signed in, but wrong role |
+| `/Dashboard` | KPI cards, sessions bar, coverage ring |

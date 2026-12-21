@@ -1,9 +1,12 @@
 using GymManagementSystemG02.Contexts;
+using GymManagementSystemG02.Entities;
+using GymManagementSystemG02.Models;
 using GymManagementSystemG02.DataSeeding;
 using GymManagementSystemG02.Repositories.Classes;
 using GymManagementSystemG02.Repositories.Interfaces;
 using GymManagementSystemG02.Services.Classes;
 using GymManagementSystemG02.Services.Interfaces;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +36,47 @@ namespace GymManagementSystemG02
             {
                 options.UseSqlServer(connectionString);
             });
+
+            // Session 07 - Identity: users and roles live in the same database, through GymDbContext.
+            builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+            {
+                // Password rules
+                options.Password.RequiredLength = 8;
+                options.Password.RequireDigit = true;
+                options.Password.RequireUppercase = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireNonAlphanumeric = true;
+
+                // 5 wrong passwords lock the account for 5 minutes
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+
+                // One account per email
+                options.User.RequireUniqueEmail = true;
+
+                // No Register page in the gym system: staff accounts are seeded
+                options.SignIn.RequireConfirmedAccount = false;
+            })
+            .AddEntityFrameworkStores<GymDbContext>()
+            .AddDefaultTokenProviders();
+
+            // Where Identity sends an anonymous visitor, and where it sends a signed-in user
+            // who is not allowed on the page.
+            builder.Services.ConfigureApplicationCookie(options =>
+            {
+                options.LoginPath = "/Account/Login";
+                options.LogoutPath = "/Account/Logout";
+                options.AccessDeniedPath = "/Account/AccessDenied";
+                options.ExpireTimeSpan = TimeSpan.FromDays(7);
+                options.SlidingExpiration = true;
+            });
+
+            // Session 07 - Sending Email: MailSettings from appsettings.json + user-secrets
+            builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailSettings"));
+            builder.Services.AddScoped<IMailService, MailService>();
+
+            // Session 07 - Analytics
+            builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 
             // AutoMapper: the overload that takes a configuration action plus the assembly to scan for Profiles
             builder.Services.AddAutoMapper(cfg => { }, typeof(Program).Assembly);
@@ -69,10 +113,19 @@ namespace GymManagementSystemG02
             var seedFilePath = Path.Combine(app.Environment.ContentRootPath, "wwwroot", "Files");
             GymDataSeeding.SeedAsync(dbContext, seedFilePath, logger).GetAwaiter().GetResult();
 
+            // Session 07 - Identity seeding: the two roles and the two staff accounts.
+            var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            IdentityDataSeeding.SeedAsync(roleManager, userManager, logger).GetAwaiter().GetResult();
+
             #endregion
 
             app.UseStaticFiles();
             app.UseRouting();
+
+            // Order matters: we must know WHO the user is (authentication) before deciding
+            // WHAT they may open (authorization).
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapControllerRoute(

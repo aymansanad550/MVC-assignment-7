@@ -24,7 +24,7 @@
             <nav>
                 <div class="nav-group">
                     <div class="nav-label">Overview</div>
-                    <a class="nav-link-r" asp-controller="Plan" asp-action="Index"><i class="bi bi-grid-1x2"></i> Dashboard</a>
+                    <a class="nav-link-r" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-grid-1x2"></i> Dashboard</a>
                 </div>
                 <div class="nav-group">
                     <div class="nav-label">People</div>
@@ -55,6 +55,15 @@
                 </div>
                 <div class="topbar-right">
                     <span class="date-chip"><i class="bi bi-calendar3"></i> @DateTime.Now.ToString("dddd, d MMM yyyy")</span>
+
+                    @* Session 07 - Identity: who is signed in, and the POST logout *@
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <span class="date-chip"><i class="bi bi-person-circle"></i> @User.Identity.Name</span>
+                        <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0">
+                            <button type="submit" class="btn-ghost-r btn-sm-r"><i class="bi bi-box-arrow-right"></i> Sign out</button>
+                        </form>
+                    }
                 </div>
             </header>
 
