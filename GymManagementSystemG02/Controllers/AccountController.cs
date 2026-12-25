@@ -59,9 +59,20 @@ namespace GymManagementSystemG02.Controllers
                 return View(model);
             }
 
+            // The form asks for the email (that is what staff know), but Identity signs a user in by
+            // UserName. So find the account by email first, then hand Identity the UserName it knows.
+            var user = await _userManager.FindByEmailAsync(model.UserName);
+
+            if (user is null)
+            {
+                // Same generic message as a wrong password: never reveal which emails exist.
+                ModelState.AddModelError(string.Empty, "Wrong email or password.");
+                return View(model);
+            }
+
             // PasswordSignInAsync checks the password and, when it matches, creates the auth cookie.
             // lockoutOnFailure: 5 wrong tries lock the account for 5 minutes (see Program.cs).
-            var result = await _signInManager.PasswordSignInAsync(model.UserName, model.Password, model.RememberMe, lockoutOnFailure: true);
+            var result = await _signInManager.PasswordSignInAsync(user.UserName!, model.Password, model.RememberMe, lockoutOnFailure: true);
 
             if (result.Succeeded)
             {

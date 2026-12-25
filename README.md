@@ -1,4 +1,4 @@
-# GymManagementSystemG02 - MVC Session 06
+# GymManagementSystemG02 - MVC Sessions 06-08
 
 Route Academy MVC assignment, Session 06. ASP.NET Core MVC app for a gym. Session 06 adds
 **plan seeding**, one **generic repository** for every entity, the **Membership** module
@@ -280,3 +280,41 @@ Without it the app still runs: the reset email is logged as a failure and the pa
 | `/Account/ResetPassword` | choose a new password from the emailed link |
 | `/Account/AccessDenied` | signed in, but wrong role |
 | `/Dashboard` | KPI cards, sessions bar, coverage ring |
+
+## Session 08 - the demo build
+
+Session 08 is the demo session: the whole system, end to end, in one run. This branch makes that
+demo work from a clean clone, and fixes three things that would have broken it in front of an
+audience.
+
+### What changed
+
+| Change | Why |
+|---|---|
+| Login now finds the account by **email** and then signs in by user name | The form asks for an email and validates it as one, but `PasswordSignInAsync` was handed that email while Identity looks users up by `UserName`. Nobody could sign in. |
+| Sidebar **Memberships** and **Sessions** are real links | Both pointed at `#`, so the two pages the demo is about were unreachable from the menu. The logo and breadcrumb home icon now go to the dashboard. |
+| `database/GymManagementSystemG02.sql` regenerated | The script predated the Identity migration, so anyone who ran it got a database with no `AspNetUsers` table and login failed. It now creates every table of all three migrations. |
+| Demo data for **Memberships** and **Sessions** in the seeder | Both pages were empty on a fresh database. Four memberships (one expired, so the Expired filter has something to show) and three sessions (completed, running now, upcoming) are inserted the first time the app runs, next to the existing plan/trainer/member seed files. |
+
+### The demo, click by click
+
+1. Run the app and open the URL it prints. Anonymous visitors are redirected to `/Account/Login`.
+2. Sign in as `Admin@gym.com` / `Gym@12345` (SuperAdmin) or `desk@gym.com` / `Desk@12345` (Admin).
+3. `/Dashboard` - KPI cards, the sessions bar and the membership coverage ring, all counted in the database.
+4. `/Member` - list, search, add a member with a photo, edit contact details, delete.
+5. `/Trainer` - list, create, edit, delete.
+6. `/Plan` - the seeded plans, edit, toggle active.
+7. `/Membership` - four memberships with the All / Active / Upcoming / Expired filters, create a new one, cancel one.
+8. `/Session` - completed, ongoing and upcoming sessions; create, edit, delete (an ongoing session refuses to delete).
+9. Sign out from the top bar - it is a POST with an anti-forgery token.
+
+### Verified
+
+* `dotnet build` from the repository root: 0 errors.
+* The app started and served every page above with HTTP 200 after a real login, with the seeded
+  data visible on the Memberships and Sessions pages.
+* What was **not** verified here: a real SQL Server. The run above used a temporary SQLite copy of
+  the project (same code, different provider) because no SQL Server instance is available in the
+  environment the branch was prepared in. The SQL Server path - connection string, migrations,
+  and the regenerated `database/GymManagementSystemG02.sql` - is unchanged in the shipped code but
+  unexecuted. Run the script or `dotnet run` once on a machine with SQL Server before presenting.
